@@ -1,140 +1,315 @@
-import base64 as _b, zlib as _z, marshal as _m
+#fully fixed by zihuu29bot
+from flask import Flask, request, jsonify
+import jwt
+import requests
+from Crypto.Cipher import AES
+from Crypto.Util.Padding import pad
+import RemoveFriend_Req_pb2
+from byte import Encrypt_ID, encrypt_api
+import binascii
+import data_pb2
+import uid_generator_pb2
+from datetime import datetime
+import time
+import urllib3
+import warnings
 
-_P = (
-    'c-'
-    'rlJ3ve69ndUq&7yyG8@#0$qpCU*CBt?p*UZg3Cltf9Cgdrr_RE$92kc0#RbOV$`$8l(H?m{_RC)wFu(OKUHxy^2<'
-    'yHrJ~+Df#Sy(>R%eZEWX3J??%p70dio;Ov#Cuw<ieMoK9b@u>+AqhR4+N#~Hi_H3GrswbOL3jWE_x=C$_`eZ~f9l'
-    '-vK?O|^zf150PaY#iNI;HIfEu9z?L=kNF%?kZBLf(GR0B0U(#O~l4bWg6)iLde4(LWWz~$=bfgT>2V}=nUFpijjD'
-    'OYX=W_&CGCHQCo7I;)2vyNDSHK$_(Hhi=LJ3cyq10PF4={bkDgV^@3j)3L6wwHUmx0mfErK6KLSL*F4))vp6tKv1'
-    'hb`Sjh=SbLgb-oVRajvG0XeW5xX;Ln8=E^ulSuL-xAV3{&fU=%9f(G6M8hJCkYT`?v+{s&@Z06f}dj)ZU1TNkIuU'
-    'q&Iz7$`#@@4S4jW37Nea;1+$;#XKiaiw6s6-mOb59FATkckEy4!wkhc~eOH}ci|j&_o-fi;{Jgsk295bau7yH26K'
-    '>ml0pvUY<)yXzs^jk0!=Lc9AR+B;?KW`*|dhiJQG?G}Z0&$(*8b?-Pq1WE`3){GXZ*~Yth&mPK2OjFa8tMg-'
-    '2=%PhtI2?#w6j>lVKQF}MB6}egjfAEaMqQ*x4-'
-    'D}xN~GrklOi)8fd_b{8;S(M!d%>c^pMC2x%0qW2<mGl192f9niWKKXgU%FLbl8oxg>zlR7jX~9vK@u#XEETz=kwI'
-    's68D83nDu!#A1PI!DasV8TeEmPb1NUL>!4A5{*b4LShJsc_e0#K<gdY(b==;%!baML!uY`Kr^U7=V(AaUO@LNk#L'
-    '|(fW$7mw2>%9mtE+rCf^PyM`ag~IFauqNN({qH1amL2;^-h3RX%Lv%(2g{#>D{-'
-    'mW>Jku95+juFyFdbuK+hWwdN*`~3GkDxaDiU#5)IqK2?)V)YYgv%leXWM^l=owLS;^d(r|KPzvQH_d@o)OvHJOdV'
-    'K>&}Ox!HfP_=mi0-'
-    '2RP{g|M`Wu5EIqG(A<mwVyG{tQ&b1$<~(x?qA9;ja`Oy2u(KkF7#jXXV$EQ_cJ|e?zjOA@;J3nWgugeOHgqixXSk'
-    'AUeOLS5tY5zHz54HaZhF!cd(zzAq-yU2;-M3f{YN(u5o*FL>syLFt&hs<dhJCFn=DMJiyF-'
-    '`^YJNnuZzPo3w9#WjD!n`79?7cKr;#2&~$3fha!PkFccEm8R1G8+P<is6oS!7!9@c%cF0Igo0~*oGDhR+b%J(OZr'
-    'w7ue%J`;#g79g_{5_o*zCAre9ib~EV1`{vG2ch^QCl6U)tQicyx`ku5y)kxXR_DX|8FNbEi1>%5<9RNve84C+bvn'
-    '^5E{>*|wQ@d@i=Py*)MqS6U?Mo)qT7(FOO+{CQ6}dMR)|EO_9J_IUInd`RU=VDsx`g+%LR2Qg0aq=$lY@x&{~NAV'
-    'O-'
-    '^Qt|n2<@Z2Y>}DH9V05A%1alSIVL}Iyn63t=)7UuJmFJyQw_vJYOwOEVSG$;u5?mSZ+r~NTICwlY;T7p0@bh$M0p'
-    '@7n2^`APn~byNOV!W&O>!mF{%c(9#Idd8*;}fazd|YNr!A1x5O1{G!PTUqP^)qe{WO70lJ2mB3*`2ghunBNl`Nwh'
-    '{Y~P!Q}AAHVMbna{&;Tg)Ru=4a5|LL(%!TsE)-'
-    '0@%fm@#^!@TxI{$;F9(qk0EmKY*~r;3=fJ6>d0=u*1wvtAa<B6y1rDOcZ-OFQUC@fpg9t>kP~=h|9GY~F@Fz#J7G'
-    'FfTGA9I~aX4|adz~(gsL3@M6X|IoE^@F9KWxMA^Bxyf2xdjISJD`|5)|g*Ay`7k;y~1$354f`A=HqlmG8M&upd3p'
-    '0VMjd+Xm3*s*wK$2pL6Eh_RAsI%V@T!>;`oF30^-'
-    'AUcb18u(x_!nxRAVB1`$tPD?P%BxZ(T}$dUqvKlm)$p79RxaHZ-uI@Ar<Ul9$#U(=)hl0rVM%qLGhOSw+I#&-'
-    'nyXHfr@5AlwRG8beQ#1<ecx=mp?OWST$(o5E;08^HpMNIZRtx%O~q#)A;WG+aSaa$l6i*An5+pl*)#gnSdt(6$))'
-    '#alHF%h_VJ`?{AZf+U#)R=q~^=1b@M6vSkg3hM>Dp@+0Y$6-@uWdTHinY6UY0SWcTTm-'
-    'J3Ldf2Q&NYMn+Z*%+F|R|ePt7xA{P63HeCNtbP~gns*g<)EE@$3(*OckHO-omMT9-IhT;{jM67zpH1U+ypmN-hFs'
-    '6-1vwCq-=~7HV4v6KEffu8a##h8q}Jm;gxD1k-'
-    'K81)h>2agtL2e^iZ}b@8W{tkPwM`LXk<&6cB`|5D;dg=iyTI1f#R<eaJ0|)IqOEjSh&Ej~8ivU@+UbrS^QRSmkWP'
-    'X0`JWwC836p$G(lXk>ck0@i~3j+vjE697EnVgi76=8puR(?>rvx7hS(v7HaZ1phn;gY&THI9h1!c%fyiJ65d?iMm'
-    'xwYs%7^wzwCMWmwB~A<b51OiyLBwq#jnTHBd1_1rh@#%_Mom^1k?|2;x-'
-    '*^hJ8a8ya2>L7V~4~1cyDdJF7&<Rs{Aofv@a^u*oY7|b5Ml)RlXH0fb>QT`w`5(xRrX$er0ActhDY8*)!7-'
-    '7;%n1n7@CuA0&&7x|v`&Co>@g(1h{S2^)Fi8BB`}@@h!$_gUOO7^++1M$#;y%qz%&FZk4hG<Vi^0H#eSpZ^_FE{('
-    '%t`-'
-    'J=u0RWjV6MW*pTwF1~g#;l5>0JDytNGNy`ElQU&<rcHH8P2FcXOS6AyvLSP_XJg16zS6so__1z4L%+?EP=2gK3>n'
-    'SUCXAJhqzsDZi04RXD5Q_*rg#ztbQ(0=n6Ye{WmLh6<98_fsOOM%Q9i;)chk9Qa3-'
-    'Z{$~i)KglPMN4`5?`Gz$D7mdg!~Y4S*8C62rZr<&eDjIn5mbiijiMD~yfqw^*lfVBT1_$za*ocXGdW()>Z5bxyW#'
-    'X~;8tK1mZcxFrkrCQN?$>Uo;N%9C2)rG*`M~`V>n{cG}S|lfPVhXZOoooX7VkR)AXyL?51i_(}DEUd?KqLIePpIp'
-    'nC$t4_BmYj$LpN;F;`JVhVW<_R&?YewIOdNU1y<1mqriT}Q)2XI2AI(W>9`5~B|siTfNY-'
-    'd3URRT1?NCKF3irwogj=6u>G&lKsf*6pT6#taQ{G7D?>U!p<`Ax5Dq)DW@kXE8Oz;<<|gAkRs@HU5wao!0udOqAm'
-    'bF7IS`7(v3Y`%n26$Vmx+Z1Va}x$RRJ&!ImpG!_-'
-    'KTob=)t=;Lhf{6x9&8=fiO@hTEJJ!hr=*H8mdzirj4A3iJ<g5Q0=iD}(vs;-'
-    'X~n>}3!@PFU<hN(=rdJP)A8J^P_+34~*P9^@`ySrinCa+Q$D#LD4Ve+IpAb?wsVTBS2l`9Y=oI=fD3N+!q;t7{Y8'
-    '$?9DzJ*nzl*N5+wRwtUi+w$#}mGN|4&uv$_ZZK2R_)Wt{w(?|E+sfHn&)=L_IdQw>_P*Qhw_f}p43cBdu8uvI8hb'
-    'A3pT0Xblf3d`lK*nD;-$N`udM3`Tjlb^O6ME?pIO`1Y-Kk_ULRSW|G?I`QBG8O{<?}V@3_CCF;m-'
-    '^xS04ta@WCR&EQ(KGqEFG-Lb){$}H=Is>HIcCo1dUqbFJu)k#lZva)}Jp>4)>f;JdG`?QiMt9?LF@P}j?o34+p6?'
-    '@EuyQjyJzBB35XOpMKlNHab+MZ3>p8eH2gQ{g?Rd9&D(Rgqd_2YIZ-r1!aY-ZlsUpH9Kyj#z}^P7ZA1s2itzk<Y9'
-    'ka!slD+1szI`h+{l_x>0d;CNppu~>#|1J`LLzQcd>)nL8bjgT85PVg_f|up~{z)DOzWBu)4w$y|0ltRJ8>yM4R{x'
-    'r+WJ=e23B5h3vTes!I`67qc%txG<}qZ!+<kID>m$Q-'
-    '!KJ~gLdaA!bS~g4^y=7*U23revV8xv5E1YI`RC5>5)GS*L>d|*B=rbmBYsgm9RNZkAeQhDejzb`K^Tkj(263{E=r'
-    '=!Xnb>t32D%5K_CR;f<F|Qiu&h3G#))aKLxJATfc==JEh3gShH$$-!Zz=#`eX-YmV~e`ftoE9{%ddjNJhbqZ!U3F'
-    '<Ka?CRI(+&?<eqE<dz?mWwnC{&x}%MggOIq#`3gZy(kOtr%=tE>%siMZ7lY#xbH4q4JPJ;|NR5vpC+9Neqm+v=Q~'
-    '=P{hX+VmWWgb`76Oo_aNm0rk9L4-'
-    ';X1Y_V(xZ^V%<BD%zcO>Wik$YrMSX}sk{`enTpk4lF7G#IC<6gUN`NJKkPBR`GFr$r;P1%I>y+UeX;fj{O^(SBHn'
-    'pMuU>0H*{11Gqq#pNU@1K6NM%z7)FHzRT0;>2Nk54@Ks$>~s3|IR_$>APR%TJ@AzG@&0E!I!_;R9-I$_C)-'
-    'aQb!BzOAZ)k?!l6rosG5EuG?!%$3UDC<XSNo4>~JWE&AI)G`|{<>?x`r4bwgq;L@*!B>N`6++`(uh4*L_b+^&w!U'
-    'Qf5DvvaC5tGd+b>~v|fIv-?*?g3~uaZxuIjX+9|8qAsof(Vq{L#QceB%)zpK0Xr#p%-'
-    'w6Sv}N^!%FV4g*ib~58>c8YZ`a^BBA(#`waZ`NKG~FK0F{Ay+T-'
-    'kq(4_W3@*Z<yr}{_2CNw&FbQvfr;!m3Ag1^}LSfs4G>}K3^?kuPlna{8n7d*l#5pAF8by<L==jh8Kjc3%<mHc^90'
-    'em7dgr3CxX4JEM;6iF8Q}^HO)%{H(GcN;bO1Y#Quu?T^O3l6-'
-    'cZ+~=~Mv3gke})au*^SlzzGd@|Tf2(uq14Vk52%T@WVa06ACDkoOvX)Q@PCGi1`WMu<$#MG;^44$iYd(4T`r0Gw*'
-    '%axnPEbcJ|bX7wi2(;OZh?3}<4Vd+(*{mUGmuVHNWOciSt?YEe8MbFZ)kILFso=unaE*aL!+g84iF5kCgT(j0BxU'
-    '{t`**=`I4lile)kNhOnW<=k5T2=NO3WvwlhvL~Re#3Okf~|Q*ecd`xHqgit8R(?w2ZJ--8k_2fkfG#Fh4T<z;HW~'
-    '?l_Tgb=<bUPi@eo?Kp`W)Z13MniN-'
-    ')=z{JK#`_<cN>@$ocTDYRQ|FQ@qtUNws#2P&<?+>OcdFWbSL1;Z`w}OG6%=Dz(-'
-    '@NGhQ#T_VA9xpSL0eUSrHO5wrp$%iZc$X4(=h|VLOrBqZ_QG-=&R%4*FdO1J5@hn4Hl2AQzF#P8Pcw=ynP3c3&Z-'
-    'bBkacEL9aPRTnMQ6fM;iE!7tz{vI`URmLLGB_TT?YSg91SSD&Bq2NUne2Yw2xFm!Tp+q4iybN80)&Thcwn+aa$s}'
-    'DGQ3u2FP!O*tQ5TSm!4FsSZM2&I6p4S0$tY@I68xDQgi@jw10>Ee{hO^AY89@;K_Iw!xxNkWd=F`c@pAnoXM?l8P'
-    'H~JaW8blAcctvECEa~%^{TZwWo^!s)vcDbrpj6~_L^0DW6Iu`aX42UJ5!FGg_0WAYR#Th&7KVdYu2q3tXB8gr)J1'
-    'zP;hGd5Vj73Q@Cgl;Ji9u9;hVVuG9@Q({Jx2p)8(8_|D&H8X=D$ibPNe#-'
-    'QT*Od)5#C6d}c?dnl53GWR90Zq!k#fiVz{CUVjXYji}IddS*m*k&9TW6|7$|Cp!*w14}_U~Z%TS)JCE)l4L7Fj$^'
-    'U~*jh($z05?@ybWS518@hrfU9=CRvMx~(s%>B}bx6!U;c!Ylm)6!A8t8!*vt8%ZePqsbgLsI)FFKP6Lijv~<yp-'
-    '7a149OH}+ydzkEz=>@qh9DJNCl$^Mho1P3Cq)^xKAqX%dJkB3c+kKTC{r$A%R58x}Ct~s2a;tJ_?gGOxSpJfgJIy'
-    'M;*~j$P~$2R_u3;U-D@Xx#M+^d}${tx0ADo&ZqTO6<LfNPG!Im<n<BmWD9SIa0-'
-    'fKEMCiq$&=Svq&?W83WfD@&jRTqe7a2u5S_QaNKLaM0aD^4pQw&SQOEj3HEf@|hJDj>JxLA6rW)KtgFJgpk6M*pS'
-    'CO_#<+W1g(PD?OL*X#&aAx%rt+IBxPrsSc`t$+`$*g`ruOPD(qoUp`%tkLk>Jx%I1^g}|Wp$4wvMzwquV5L8H*ly'
-    '1{y94TCK7*uL;{I#Bk?b=*Ft0v{2>y5l+WIXYANNCWze1gXO`OQ#5g3fzR1N$^m0T3B;>xpkMq!kF)3Tp_>8-'
-    '8*4;SiY&^2J@x<On{-'
-    'ze<S;47cJlijW+UDv~hUW@u$T6Y(`2_~*kQnF>afGN;@q2~m5tRh*q5EIQQNBc)eW6KFJBA4&JjE}!!9UBBSMXgV'
-    '5Mc!?NFZ<o|0?gUMO7RjD0bhR^d>%fS=7YhU<xIcB>HIp{~6s!dkhrhlT$#hNYBQm<=5<xe@dj7Mp<}-'
-    'bHJ;tfuS6a1g4;dO%zmSp=AL7c>k32>o14mGdMA|0DcZ{|3_5ww@Hi}Y7b-'
-    'HOh+A!i3_(Y(~hAf?jvK}s<Hi!u{~|<T%y;?Dwjuo-'
-    '?T*kwn2GX;aaI*ZRt<7^ru?}(iI1nOdlC5miMKNJ6Aj@WA74uzd%?k`VeQ839Es{gw;ZrO0UhnI=ei0`*Nnf`Boi'
-    'dsivMK`cpMg+OpD`cJwT9_c`OW{;U1V!8BJ3naI`Q`}XRk;WbO;vXB`3?#XYTOxAbbI(RGgqbonS@|Nl?>#diPJ;'
-    'TYW!)eQrr2Yuv&yDw<I=IYz%k+k6MR&KX>wRs;T79o`|MiI*{@478vv=+8w`#XtclBMrcq95+G%<76(f-'
-    '!adqby|zx1uIyz!M}`_p%829js|8AsI`q}#_|KmLu;Ra<My)|zbVPure`WE_zl9U?nrnCwuD8B^w_#Pf+@(%5oW)'
-    '0#1wmRL-h&Dj`2hF6A-'
-    '!zILfCA#4b`n^i?a4Y>@D+AAqLvHim1>`bCau^Ix`WOfjR2L0_kKO*xH=@i27vPY_aH!!`IXFa6s4GArf;b3=+QJ'
-    '*?VtXtg99~uIs<0Nz9mqZEP|gB^rf$Ms1T;D5;EQA@c!La@#)uw*rU^RX@&b?*uLZ{g!bh>J1q4k)5zyo|K@I1ve'
-    'k=fzPgF+<f%Ye=;rQG&N;f^%lhi2NR6}2YxneX!0h+}CxLls!iX3Q`Z2?WgM5C--'
-    '=`(BrO#=o^!+=2nnpLBsv7<NeRIt0ZYtK}t(AgoXI(s`hMQiRo{=g(krYI1#0F)AL{(A*vZU#yTJijSJCZzY+bE7'
-    '0mA$L;1P=K;1;6EUNe6fUkKap{-'
-    '2zG*>BJrOP_*p05lWs*mYXSKHvP__R7>3<M;$Ln@Gmw^J5#(UNT_k=cr%{Z>a14BaUmO>p3xX*-'
-    '7gz{K1CwG&p*U9rK16kJK7|B8lrbG6nQ<$U<)Caw3?Wz!$a0%9lz{e^Q0Z?`1Ft*@pq17pTGFNNC4I(Lm)M{1+)^'
-    'biyO-Fts+}urx~e0oDbIsf5<;4>e-nD;aSLHsMPC8E4EAd$UOll~zgE-mtuMdv<)phWUDKbbZMsEmFqENtiTqTf1'
-    'Ty`#16L0$52m@Atw1*L-4owFk?6lwckA?z&ivra?L)WuTjy?#CaVV1mP1MXp?^p)R-'
-    'YJ1bR~^D?`oR2!`M*!&@ST7cj<;p=s(|Y9@f+E=^1#Q<=O+2`N<UN!$V^(5^W%bL~Jq^B#P|`q^QTg)F>LI7trk2'
-    'sa-%$^4F+ME8Yft{@TiI4Rj$H7BC`=makYs`8ERLWdWz9cLkop8wD-'
-    'eS5`pmaWdcjJUq?~72a>7yvL??bUp^XMc&d9R|IR-'
-    'KJ`PNMqlJ<<UN<;=f?+kt7KlmZb$hB;-+D=uzyO_<-7q38L%4~&->JD!--HV2Hm(5-'
-    'fMH_H=4CMqrj=CgkBDRd>yu)HRkt*NkPp`#d~D5cOwo<W7&$M`Tb&08Sm0?qKq}F=VAeRbnt@gJkgBeZCW@*gWc0'
-    'jjbiiH|B#(0-'
-    'XNk0%!MRUkNxXQ$dhRlt}yqyD}cc%?*@bOv3PVAd<t)M!(S2mTbu)ebeXeUYrEREs;fxpDwcPrb+wCwYbM9F7q7m'
-    '!YN|<@Y7)A%sde$lT1nZBs@JMkOKMXkwTZTLN&Di+nx*_k+iPvBmb#RsE^**iW7^WYc<h&)@%Lu__yTMs(VVG23W'
-    '<5yG4cUHnvav26Q|Z`(tMg+CrIsS5|Q<tiCEgP`{k31L-'
-    '#myu1;5`z7@K`GB<P`X3zchUC>XMyVeOx+XdaCr9QDcUE*3CxyRXa75Y&p1GtleWM*&}b#fSYau{`DY+D(5Ybb3v'
-    'yEweYS+4hdy+5g{z_0GIx^{3WH$=a2Cckke4|68qzvI0jk1<>nD1%Rmo1+7V*V_&9Z!rD+|IHwqAiWaOhSS>(Qs1'
-    't~a}+npH-BT2|A0+$yg`vG__d8vnK$sU4{gJ+y$v7hH5J>3@VKuo<mj^4Hy0+k53@%RH5PXku9DHB;4M=Q@IUk0&'
-    'A|Uc;(sIYf6(eTqIcBJNHp%8iq1zSvz5b`V?YK0i3x}aPRTf&_`Ta;KFD)Xg+!-'
-    '|d$^POVLpTt)$?=c+pR5Oo9p4E13bvbZa4@l;@~U_yUjZ{<kK!7=hj31V|8xUx<t#ZiL_;4@z_1ifvY5+I-'
-    'Dv!k~STEzbk1PO=?CzvNR?xrY*aaDr2cqU)ppgIX;mzO(ZoF_f@7<l_RBcWGt0y=CT|5*Y)2pu9|nI%sZ3K`_kt9'
-    '8w_2h{*<5@7WS&QUf&0Uy`-u}@`~!*H!Vf|VFmg3?GF_miB)=}E%u6Ebt&vs{YW2Fukd9hTiRiLG_-trOH1tb{35'
-    'hQt<oAX<1bY(enj*0oWGb!x|oOBlS`#&ST+*8GjPl14m^2&5S@o6N5UujI<kq^KPTYhm7ZI(`_Ve@L(9BB^YkEE<'
-    '%jSpKlE#^a=6}l(_B?jRVA%AwtYqjgyS>C7hIdPYmh7~B%Yd}3e%&Q82piviy6iHf?$ISS^Y2&gy9en+$a{3f+vw'
-    'ho7zJ`K}uZxk>t}DITiI){An-#8W?Afq_+IQ86kKPu&}Q`Km%Hj2lOM(vK+cKy0)_iZCvSvW2E1c*?Rzvk-iTO5z'
-    '{9%^gMbiO%zL!_ig)ih2K_q+sw;vZh6+jz{RNAwB)jO{>Z?oQ==!HQrgYwJ&j_&td&O>5(UhEf|NB#@11hRS<_)5'
-    'u5|QS8!AA7Bn}~S;b&HV1doCfkAjQI_Ox$``1;}EKG2k3+6S5nvFw2+#pfIcV7*OmexA5qx00znaV@*#$+qYNip2'
-    'J$CUeP4QHQ=^ibdx^P(Ys|N*k+UaJ>{(#qlCbLp2kf6@VQ!^Bq#&)CreF#@e!0*|O%Sy+1sW8TMrk`7(|BGNp|ho'
-    'Z6w=&~i5Q1A^1D>jcNJ(kF)+zaM=Q<M(IT4iEnC<BSz=kb!-~;%GY>h{IKi-'
-    '*=*&F95yib@htO6#Bv%ptU5q4o2F-'
-    'u@I9saNx~shC!6)jCuy~2ei^xxz=2nFCGeePDzs~eYc6w79{cSLvQ*N>00!E2LNdE4Y(?&VNc|_fXL2+a5!|nOVn'
-    'HrfCy|ZCYmQhG4!FNUoO$f8`fi@<7gx%1m}T}OK_i+ltklHC=C0R>u_kFVg4o@DKxi!zeoq>=A>+Kv;6gGhrGA1F'
-    'ljzH(~MKlUz7I$$_zyjQ2iy|rzAN~l)k_r6Q&l}mty<JGcM9#KC*Q|X!g%WC+EXLA83Ut$V6j*1toL`B>4-'
-    '%l_Fd}Cv^DF^k0bTUl1)nCn|qIG{Z~$R|X4zPH_0o2us#=1gTji%I*+l%cZO3t*P?X)$)U>@`HDY!3+WKl-'
-    '?mqmo+Q<l21Q-'
-    'hnV=UYHsPsZ$%gB4IROm@0iEZI^QDuq1JfE<V$PMEUG_IQRKc)G&K3tx|y(+FQN`i2Nt<cR5p?)KiS2SJ)c-'
-    'u(*9{#HEI9k5UC<}eyXn}ZJ!L2CMcU3(zanEsFG!G;`tQmdO&rM<_9!EwXCDFjY;yM_twMk9`m*Gm&=z9Bz7luE|'
-    'w?BmJO<utVBAk>*#E~JFl`o(U>SjDlS>2Ws6E*Vkq$xQfb|ws!1nOX<J8U>rcx)^)3s`XOT|h24y0vkxtV(I$LkZ'
-    'tL#~xU!F!PO&b(N_92y>>*x%QOirb1*}lvo73T(}Ct0LYyN=G*cMvN5(hF(2JfmX2cKGGP*UJ;O#lv@0P3ts~i!l'
-    'EmQ)m*W'
-)
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+warnings.filterwarnings("ignore", category=UserWarning)
 
-exec(_m.loads(_z.decompress(_b.b85decode("".join(_P))))
-     , globals(), globals())
+app = Flask(__name__)
+
+# -----------------------------
+# AES
+# -----------------------------
+AES_KEY = bytes([89, 103, 38, 116, 99, 37, 68, 69, 117, 104, 54, 37, 90, 99, 94, 56])
+AES_IV  = bytes([54, 111, 121, 90, 68, 114, 50, 50, 69, 51, 121, 99, 104, 106, 77, 37])
+
+def encrypt_message(data_bytes):
+    cipher = AES.new(AES_KEY, AES.MODE_CBC, AES_IV)
+    return cipher.encrypt(pad(data_bytes, AES.block_size))
+
+def encrypt_message_hex(data_bytes):
+    cipher = AES.new(AES_KEY, AES.MODE_CBC, AES_IV)
+    return binascii.hexlify(cipher.encrypt(pad(data_bytes, AES.block_size))).decode()
+
+# -----------------------------
+# FIXED ZIHAD
+#tg:zihuu29bot
+# -----------------------------
+def get_base_url(server_name):
+    server_name = (server_name or "IND").upper()
+    if server_name == "IND":
+        return "https://client.ind.freefiremobile.com/"
+    if server_name in {"BR", "US", "SAC", "NA"}:
+        return "https://client.us.freefiremobile.com/"
+    # ✅ NEW OB55 Client URL
+    return "https://clientbp.ppmainecoonghj.com/"
+
+def get_server_from_token(token):
+    try:
+        d = jwt.decode(token, options={"verify_signature": False})
+        return (d.get("lock_region") or "IND").upper()
+    except Exception:
+        return "IND"
+
+# -----------------------------
+# Token from external API
+# -----------------------------
+TOKEN_API = "https://jwt-zihuuuu.onrender.com/token"
+
+def get_token_from_uid_password(uid, password):
+    try:
+        r = requests.get(f"{TOKEN_API}?uid={uid}&password={password}", timeout=25)
+        r.raise_for_status()
+        data = r.json()
+        item = data[0] if isinstance(data, list) and data else data
+        if item.get("status") != "success" or "token" not in item:
+            return None, f"Token API error: {item}"
+        return item["token"], None
+    except Exception as e:
+        return None, f"Token API failed: {e}"
+
+def decode_author_uid(token):
+    try:
+        d = jwt.decode(token, options={"verify_signature": False})
+        return d.get("account_id") or d.get("sub")
+    except Exception:
+        return None
+
+# -----------------------------
+# Player info
+# -----------------------------
+def create_info_protobuf(uid):
+    m = uid_generator_pb2.uid_generator()
+    m.saturn_ = int(uid)
+    m.garena = 1
+    return m.SerializeToString()
+
+def get_player_info(target_uid, token, server_name=None):
+    try:
+        if not server_name:
+            server_name = get_server_from_token(token)
+        enc = encrypt_message_hex(create_info_protobuf(target_uid))
+        url = get_base_url(server_name) + "GetPlayerPersonalShow"
+        headers = {
+            'User-Agent': "Dalvik/2.1.0 (Linux; U; Android 9; ASUS_Z01QD Build/PI)",
+            'Connection': "Keep-Alive",
+            'Accept-Encoding': "gzip",
+            'Authorization': f"Bearer {token}",
+            'Content-Type': "application/x-www-form-urlencoded",
+            'Expect': "100-continue",
+            'X-Unity-Version': "2018.4.11f1",
+            'X-GA': "v1 1",
+            'ReleaseVersion': "OB55"
+        }
+        r = requests.post(url, data=bytes.fromhex(enc), headers=headers, timeout=15, verify=False)
+        if r.status_code != 200:
+            return None
+        info = data_pb2.AccountPersonalShowInfo()
+        info.ParseFromString(r.content)
+        return info
+    except Exception as e:
+        print(f"[get_player_info] {e}")
+        return None
+
+def extract_player_info(info):
+    if not info:
+        return None
+    b = info.basic_info
+    return {
+        'uid': b.account_id, 'nickname': b.nickname, 'level': b.level,
+        'region': b.region, 'likes': b.liked,
+        'release_version': b.release_version
+    }
+
+# -----------------------------
+# Retry
+# -----------------------------
+def retry_operation(max_retries=5, delay=1):
+    def deco(func):
+        def wrapper(*a, **kw):
+            last = None
+            for i in range(max_retries):
+                try:
+                    r = func(*a, **kw)
+                    if r and r.get('status') == 'success':
+                        return r
+                except Exception as e:
+                    last = e
+                    print(f"[retry {i+1}] {e}")
+                if i < max_retries - 1:
+                    time.sleep(delay)
+            return {"status": "error",
+                    "message": f"All {max_retries} attempts failed",
+                    "error": str(last) if last else None}
+        return wrapper
+    return deco
+
+# -----------------------------
+# Remove Friend
+# -----------------------------
+@retry_operation(max_retries=5, delay=1)
+def remove_friend(author_uid, target_uid, token, server_name=None):
+    if not server_name:
+        server_name = get_server_from_token(token)
+    player_info = get_player_info(target_uid, token, server_name)
+
+    msg = RemoveFriend_Req_pb2.RemoveFriend()
+    msg.AuthorUid = int(author_uid)
+    msg.TargetUid = int(target_uid)
+    enc = encrypt_message(msg.SerializeToString())
+
+    url = get_base_url(server_name) + "RemoveFriend"
+    headers = {
+        'Authorization': f"Bearer {token}",
+        'User-Agent': "Dalvik/2.1.0 (Linux; Android 9)",
+        'Content-Type': "application/x-www-form-urlencoded",
+        'X-Unity-Version': "2018.4.11f1",
+        'X-GA': "v1 1",
+        'ReleaseVersion': "OB55"
+    }
+    res = requests.post(url, data=enc, headers=headers, timeout=15, verify=False)
+    if res.status_code != 200:
+        raise Exception(f"HTTP {res.status_code}")
+
+    pd = extract_player_info(player_info) if player_info else None
+    return {
+        "author_uid": author_uid,
+        "nickname": pd['nickname'] if pd else "Unknown",
+        "uid": target_uid,
+        "level": pd['level'] if pd else 0,
+        "likes": pd['likes'] if pd else 0,
+        "region": pd['region'] if pd else "Unknown",
+        "release_version": pd['release_version'] if pd else "Unknown",
+        "status": "success",
+        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    }
+
+# -----------------------------
+# Add Friend
+# -----------------------------
+@retry_operation(max_retries=5, delay=1)
+def add_friend(author_uid, target_uid, token, server_name=None):
+    if not server_name:
+        server_name = get_server_from_token(token)
+    player_info = get_player_info(target_uid, token, server_name)
+
+    encrypted_id = Encrypt_ID(target_uid)
+    payload = f"08a7c4839f1e10{encrypted_id}1801"
+    enc = encrypt_api(payload)
+
+    url = get_base_url(server_name) + "RequestAddingFriend"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "X-Unity-Version": "2018.4.11f1",
+        "X-GA": "v1 1",
+        "ReleaseVersion": "OB55",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": "Dalvik/2.1.0 (Linux; Android 9)"
+    }
+    r = requests.post(url, headers=headers, data=bytes.fromhex(enc), timeout=15, verify=False)
+    if r.status_code != 200:
+        raise Exception(f"HTTP {r.status_code}")
+
+    pd = extract_player_info(player_info) if player_info else None
+    return {
+        "author_uid": author_uid,
+        "nickname": pd['nickname'] if pd else "Unknown",
+        "uid": target_uid,
+        "level": pd['level'] if pd else 0,
+        "likes": pd['likes'] if pd else 0,
+        "region": pd['region'] if pd else "Unknown",
+        "release_version": pd['release_version'] if pd else "Unknown",
+        "status": "success",
+        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    }
+
+# -----------------------------
+# Resolve token
+# -----------------------------
+def _resolve_token(args):
+    token = args.get('token')
+    uid = args.get('uid')
+    password = args.get('password')
+
+    if token:
+        au = decode_author_uid(token)
+        if not au:
+            return None, None, "Invalid token"
+        return token, au, None
+
+    if uid and password:
+        token, err = get_token_from_uid_password(uid, password)
+        if err:
+            return None, None, err
+        au = decode_author_uid(token)
+        if not au:
+            return None, None, "Generated token invalid"
+        return token, au, None
+
+    return None, None, "Provide 'token' OR 'uid'+'password'"
+
+# -----------------------------
+# Routes
+# -----------------------------
+@app.route('/add_friend', methods=['GET'])
+def api_add():
+    pid = request.args.get('player_id')
+    if not pid:
+        return jsonify({"status": "failed", "message": "Missing player_id"}), 400
+    token, au, err = _resolve_token(request.args)
+    if err:
+        return jsonify({"status": "failed", "message": err}), 400
+    return jsonify(add_friend(au, pid, token, request.args.get('server_name')))
+
+@app.route('/remove_friend', methods=['GET'])
+def api_remove():
+    pid = request.args.get('player_id')
+    if not pid:
+        return jsonify({"status": "failed", "message": "Missing player_id"}), 400
+    token, au, err = _resolve_token(request.args)
+    if err:
+        return jsonify({"status": "failed", "message": err}), 400
+    return jsonify(remove_friend(au, pid, token, request.args.get('server_name')))
+
+@app.route('/get_player_info', methods=['GET'])
+def api_info():
+    pid = request.args.get('player_id')
+    if not pid:
+        return jsonify({"status": "failed", "message": "Missing player_id"}), 400
+    token, _, err = _resolve_token(request.args)
+    if err:
+        return jsonify({"status": "failed", "message": err}), 400
+    info = get_player_info(pid, token, request.args.get('server_name'))
+    if not info:
+        return jsonify({"status": "failed", "message": "Info fetch failed"}), 400
+    pd = extract_player_info(info)
+    if not pd:
+        return jsonify({"status": "failed", "message": "Extract failed"}), 400
+    pd.update({"status": "success",
+               "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")})
+    return jsonify(pd)
+
+@app.route('/token', methods=['GET'])
+def api_token():
+    uid = request.args.get('uid')
+    pw = request.args.get('password')
+    if not uid or not pw:
+        return jsonify({"status": "failed", "message": "Missing uid/password"}), 400
+    token, err = get_token_from_uid_password(uid, pw)
+    if err:
+        return jsonify({"status": "failed", "message": err}), 400
+    return jsonify({"status": "success", "token": token,
+                    "author_uid": decode_author_uid(token)})
+
+@app.route('/health')
+def health():
+    return jsonify({"status": "healthy"}), 200
+
+# -----------------------------
+if __name__ == '__main__':
+    import sys
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 5001
+    print(f"[🚀] addremove.py :{port}")
+    app.run(host='0.0.0.0', port=port, debug=False)
